@@ -1,0 +1,23 @@
+finance_agent/
+├── main.py                  # FastAPI entry point
+├── config.py                # All configs, env vars
+├── server.py                # MCP tool server
+├── requirements.txt
+├── graph.py                 # Full LangGraph wiring
+├── state.py                 # Shared graph state + empty profile
+├── profile_extractor.py     # Learns user profile from user messages
+├── supervisor.py            # Follow-up vs new-topic router
+├── classifier.py            # Intent classifier
+├── data_guardian.py         # Decides what data is still missing
+├── collection_agent.py      # Human-in-the-loop question node
+├── common.py                # Shared MCP/tool helpers
+├── fire_agent.py            # FIRE / retirement specialist
+├── tax_agent.py             # Tax specialist
+├── health_agent.py          # Financial health specialist
+├── mf_xray_agent.py         # Market / mutual fund specialist
+├── life_event_agent.py      # Life-event specialist
+├── llm.py                   # LLM client setup
+├── json_utils.py            # Safe JSON parsing helpers
+├── checkpoint.py            # SQLite checkpoint helper
+└── data/
+    └── checkpoints.db       # Created automatically at runtime

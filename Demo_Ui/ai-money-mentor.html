@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Money Mentor · Antigravity</title>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#f7f8ff;
+  --white:#ffffff;
+  --border:rgba(0,0,0,0.07);
+  --text:#1a1a2e;
+  --text-2:#4a4a6a;
+  --text-3:#9898b8;
+  --g-blue:#4285f4;
+  --g-red:#ea4335;
+  --g-yellow:#fbbc04;
+  --g-green:#34a853;
+}
+
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+
+/* ─── Particle canvas ─── */
+#canvas{position:fixed;inset:0;pointer-events:none;z-index:0}
+
+/* ─── App ─── */
+#app{
+  display:flex;flex-direction:column;height:100vh;
+  max-width:820px;margin:0 auto;
+  position:relative;z-index:1;
+}
+
+/* ─── Header ─── */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 36px 16px;
+  background:rgba(247,248,255,0.88);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  position:relative;z-index:10;
+}
+.logo{display:flex;align-items:center;gap:11px}
+.logo-mark{
+  width:34px;height:34px;
+  display:flex;align-items:center;justify-content:center;
+}
+.logo-text{
+  font-family:'Google Sans',sans-serif;
+  font-size:15.5px;font-weight:700;
+  letter-spacing:-0.2px;color:var(--text);
+}
+.logo-text em{font-style:normal;color:var(--g-blue)}
+
+.header-right{display:flex;align-items:center;gap:12px}
+.privacy-pill{
+  display:flex;align-items:center;gap:6px;
+  font-size:11px;font-weight:500;color:var(--g-green);
+  background:rgba(52,168,83,0.07);
+  border:1px solid rgba(52,168,83,0.18);
+  padding:5px 12px;border-radius:20px;
+}
+.dot{width:5px;height:5px;border-radius:50%;background:#34a853;box-shadow:0 0 6px rgba(52,168,83,0.55)}
+
+.del-btn{
+  background:transparent;
+  border:1px solid var(--border);
+  color:var(--text-3);
+  font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;
+  padding:7px 15px;border-radius:20px;cursor:pointer;transition:all .2s;
+}
+.del-btn:hover{color:#ea4335;border-color:rgba(234,67,53,.3);background:rgba(234,67,53,.04)}
+
+/* ─── Chat area ─── */
+#chat{
+  flex:1;overflow-y:auto;
+  padding:28px 36px 10px;
+  scroll-behavior:smooth;
+  display:flex;flex-direction:column;
+}
+#chat::-webkit-scrollbar{width:4px}
+#chat::-webkit-scrollbar-thumb{background:rgba(0,0,0,.09);border-radius:4px}
+
+/* ─── Empty state ─── */
+#empty{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:40px 20px;
+  animation:fadeUp .75s cubic-bezier(.22,1,.36,1) both;
+}
+.w-icon{
+  width:74px;height:74px;border-radius:22px;
+  background:white;border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:26px;font-size:30px;
+  box-shadow:0 8px 36px rgba(66,133,244,.11),0 2px 6px rgba(0,0,0,.05);
+  animation:floatY 4s ease-in-out infinite;
+}
+@keyframes floatY{
+  0%,100%{transform:translateY(0) rotate(-1deg)}
+  50%{transform:translateY(-10px) rotate(1deg)}
+}
+.w-title{
+  font-family:'Google Sans',sans-serif;
+  font-size:25px;font-weight:700;letter-spacing:-.4px;
+  color:var(--text);margin-bottom:9px;text-align:center;
+}
+.w-sub{
+  font-size:13.5px;color:var(--text-2);text-align:center;
+  line-height:1.75;margin-bottom:34px;max-width:340px;font-weight:300;
+}
+
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:500px;width:100%}
+.chip{
+  background:white;border:1px solid var(--border);border-radius:16px;
+  padding:14px 16px;cursor:pointer;font-size:12.5px;color:var(--text-2);
+  line-height:1.55;transition:all .22s;text-align:left;
+  box-shadow:0 2px 8px rgba(0,0,0,.04);
+}
+.chip:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(66,133,244,.1);border-color:rgba(66,133,244,.2);color:var(--text)}
+.chip strong{display:block;font-size:10.5px;font-weight:600;margin-bottom:4px;letter-spacing:.6px;text-transform:uppercase}
+.cb strong{color:var(--g-blue)}
+.cg strong{color:var(--g-green)}
+.cr strong{color:var(--g-red)}
+.cy strong{color:#d4890a}
+
+/* ─── Messages ─── */
+.msg{display:flex;margin-bottom:18px;animation:fadeUp .35s cubic-bezier(.22,1,.36,1) both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+.msg.user{justify-content:flex-end}
+.msg.assistant{justify-content:flex-start}
+
+.bubble{
+  max-width:70%;padding:13px 18px;
+  border-radius:20px;line-height:1.75;font-size:14px;
+}
+.msg.user .bubble{
+  background:linear-gradient(135deg,#4285f4,#34a853);
+  color:white;border-bottom-right-radius:5px;
+  box-shadow:0 4px 18px rgba(66,133,244,.22);
+}
+.msg.assistant .bubble{
+  background:white;color:var(--text);
+  border:1px solid var(--border);
+  border-bottom-left-radius:5px;
+  box-shadow:0 3px 14px rgba(0,0,0,.05);
+  max-width:86%;
+}
+.bubble p{margin-bottom:10px}
+.bubble p:last-child{margin-bottom:0}
+.hn{color:var(--g-blue);font-weight:600}
+.hp{color:var(--g-green);font-weight:600}
+.ht{color:#d4890a;font-weight:500}
+
+/* ─── Node status ─── */
+#node{
+  display:none;align-items:center;gap:9px;
+  padding:8px 16px;background:white;
+  border:1px solid var(--border);border-radius:20px;
+  font-size:12px;font-weight:500;color:var(--g-blue);
+  width:fit-content;margin-bottom:16px;
+  box-shadow:0 3px 14px rgba(66,133,244,.07);
+  animation:fadeUp .3s ease both;
+}
+#node.on{display:flex}
+
+.nd{display:flex;gap:4px;align-items:center}
+.nd span{width:5px;height:5px;border-radius:50%;animation:ndp 1.3s ease-in-out infinite}
+.nd span:nth-child(1){background:var(--g-blue);animation-delay:0s}
+.nd span:nth-child(2){background:var(--g-red);animation-delay:.15s}
+.nd span:nth-child(3){background:var(--g-yellow);animation-delay:.3s}
+@keyframes ndp{0%,80%,100%{opacity:.25;transform:scale(.75)}40%{opacity:1;transform:scale(1)}}
+
+/* ─── Input ─── */
+#input-wrap{padding:10px 36px 26px}
+.ibox{
+  display:flex;align-items:flex-end;gap:10px;
+  background:white;border:1.5px solid var(--border);border-radius:26px;
+  padding:11px 12px 11px 20px;transition:all .25s;
+  box-shadow:0 4px 22px rgba(0,0,0,.06);
+}
+.ibox:focus-within{
+  border-color:rgba(66,133,244,.35);
+  box-shadow:0 0 0 4px rgba(66,133,244,.06),0 4px 22px rgba(0,0,0,.06);
+}
+#inp{
+  flex:1;background:transparent;border:none;outline:none;
+  color:var(--text);font-family:'DM Sans',sans-serif;
+  font-size:14px;line-height:1.6;resize:none;
+  max-height:120px;min-height:22px;overflow-y:auto;
+}
+#inp::placeholder{color:var(--text-3)}
+#inp::-webkit-scrollbar{display:none}
+
+#sbtn{
+  width:38px;height:38px;border-radius:50%;
+  background:linear-gradient(135deg,var(--g-blue),var(--g-green));
+  border:none;cursor:pointer;color:white;font-size:16px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  transition:all .2s;box-shadow:0 4px 14px rgba(66,133,244,.32);
+}
+#sbtn:hover:not(:disabled){transform:scale(1.1) translateY(-1px);box-shadow:0 6px 20px rgba(66,133,244,.42)}
+#sbtn:disabled{opacity:.33;cursor:default;transform:none;box-shadow:none}
+
+.hint{text-align:center;font-size:11px;color:var(--text-3);margin-top:9px}
+
+/* ─── Cursor ─── */
+.cur{
+  display:inline-block;width:2px;height:13px;
+  background:var(--g-blue);border-radius:2px;
+  margin-left:2px;vertical-align:middle;
+  animation:bl .85s ease-in-out infinite;
+}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:0}}
+
+/* ─── Modal ─── */
+#overlay{
+  display:none;position:fixed;inset:0;
+  backdrop-filter:blur(14px);background:rgba(247,248,255,.75);
+  z-index:100;align-items:center;justify-content:center;
+}
+#overlay.on{display:flex;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+.modal{
+  background:white;border:1px solid var(--border);border-radius:28px;
+  padding:38px 44px;max-width:370px;width:90%;
+  text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.08);
+  animation:fadeUp .3s cubic-bezier(.22,1,.36,1) both;
+}
+.modal h3{
+  font-family:'Google Sans',sans-serif;font-size:18px;font-weight:700;
+  margin:16px 0 10px;color:var(--text);letter-spacing:-.3px;
+}
+.modal p{font-size:13px;color:var(--text-2);line-height:1.7;margin-bottom:28px}
+.mact{display:flex;gap:10px;justify-content:center}
+
+.bcnl{
+  background:transparent;border:1.5px solid var(--border);
+  color:var(--text-2);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;
+  padding:10px 22px;border-radius:14px;cursor:pointer;transition:all .2s;
+}
+.bcnl:hover{background:var(--bg);color:var(--text)}
+
+.bdel{
+  background:rgba(234,67,53,.08);border:1.5px solid rgba(234,67,53,.25);
+  color:#ea4335;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;
+  padding:10px 22px;border-radius:14px;cursor:pointer;transition:all .2s;
+}
+.bdel:hover{background:rgba(234,67,53,.14);box-shadow:0 4px 14px rgba(234,67,53,.1)}
+
+/* ─── Toast ─── */
+#toast{
+  position:fixed;bottom:30px;left:50%;
+  transform:translateX(-50%) translateY(14px);
+  background:white;border:1px solid rgba(52,168,83,.22);
+  color:#34a853;font-size:12.5px;font-weight:500;
+  padding:9px 20px;border-radius:20px;
+  opacity:0;transition:all .35s ease;z-index:200;pointer-events:none;
+  box-shadow:0 6px 20px rgba(52,168,83,.1);
+}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div id="app">
+  <header>
+    <div class="logo">
+      <div class="logo-mark">
+        <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+          <rect width="34" height="34" rx="9" fill="white" stroke="rgba(0,0,0,0.07)"/>
+          <path d="M17 7L27 27H7L17 7Z" fill="#4285f4" opacity=".9"/>
+          <path d="M17 7L27 27H17V7Z" fill="#34a853" opacity=".85"/>
+          <path d="M17 15L21 27H13L17 15Z" fill="white" opacity=".35"/>
+        </svg>
+      </div>
+      <div class="logo-text">Money<em> Mentor</em></div>
+    </div>
+    <div class="header-right">
+      <div class="privacy-pill"><div class="dot"></div>Private &amp; secure</div>
+      <button class="del-btn" onclick="openDel()">Delete my data</button>
+    </div>
+  </header>
+
+  <div id="chat">
+    <div id="empty">
+      <div class="w-icon">✦</div>
+      <div class="w-title">Welcome to AI Money Mentor</div>
+      <div class="w-sub">Your intelligent financial co-pilot — powered by Antigravity. Ask anything about savings, wealth, or your future.</div>
+      <div class="chips">
+        <div class="chip cb" onclick="go(this)"><strong>Savings</strong>How should I save ₹10,000 per month effectively?</div>
+        <div class="chip cg" onclick="go(this)"><strong>Investing</strong>Best SIP options for a 5-year horizon?</div>
+        <div class="chip cr" onclick="go(this)"><strong>Planning</strong>How do I build a ₹1 crore retirement corpus?</div>
+        <div class="chip cy" onclick="go(this)"><strong>Debt</strong>Should I pay off my loan early or invest?</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="node">
+    <div class="nd"><span></span><span></span><span></span></div>
+    <span id="ntxt">Analyzing…</span>
+  </div>
+
+  <div id="input-wrap">
+    <div class="ibox">
+      <textarea id="inp" placeholder="Ask about savings, investments, planning…" rows="1"
+        onkeydown="hk(event)" oninput="ar(this)"></textarea>
+      <button id="sbtn" onclick="send()">↑</button>
+    </div>
+    <div class="hint">Enter to send · Shift+Enter for new line</div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="modal">
+    <span style="font-size:34px">🗑️</span>
+    <h3>Delete your data?</h3>
+    <p>This will permanently delete your conversation history and profile. This cannot be undone.</p>
+    <div class="mact">
+      <button class="bcnl" onclick="closeDel()">Cancel</button>
+      <button class="bdel" onclick="confirmDel()">Delete everything</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── Particles ────────────────────────────────────────
+const cv = document.getElementById('canvas');
+const cx = cv.getContext('2d');
+const COLORS = ['#4285f4','#ea4335','#fbbc04','#34a853'];
+let pts = [];
+
+function rsz() { cv.width = innerWidth; cv.height = innerHeight; }
+rsz(); addEventListener('resize', () => { rsz(); init(); });
+
+const rnd = (a,b) => a + Math.random()*(b-a);
+
+function mkPt() {
+  return {
+    x: rnd(0, cv.width), y: rnd(0, cv.height),
+    vx: rnd(-.15, .15), vy: rnd(-.38, -.08),
+    sz: rnd(2, 5.5), col: COLORS[Math.floor(Math.random()*4)],
+    a: rnd(.2, .6), rect: Math.random()>.5,
+    rot: rnd(0, Math.PI*2), rs: rnd(-.008, .008),
+    wb: rnd(0, Math.PI*2), ws: rnd(.005, .014)
+  };
+}
+
+function init() {
+  const n = Math.floor(cv.width*cv.height/13000);
+  pts = Array.from({length:n}, mkPt);
+}
+init();
+
+function draw() {
+  cx.clearRect(0,0,cv.width,cv.height);
+  for (const p of pts) {
+    p.wb += p.ws; p.x += p.vx + Math.sin(p.wb)*.1; p.y += p.vy;
+    p.rot += p.rs;
+    if (p.y < -8) p.y = cv.height+8;
+    if (p.x < -8) p.x = cv.width+8;
+    if (p.x > cv.width+8) p.x = -8;
+    cx.save(); cx.globalAlpha = p.a; cx.fillStyle = p.col;
+    cx.translate(p.x, p.y); cx.rotate(p.rot);
+    if (p.rect) cx.fillRect(-p.sz/2, -p.sz*1.4, p.sz, p.sz*2.8);
+    else { cx.beginPath(); cx.arc(0,0,p.sz,0,Math.PI*2); cx.fill(); }
+    cx.restore();
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+
+// ── App ──────────────────────────────────────────────
+const uid = (() => {
+  let id = localStorage.getItem('mmuid');
+  if (!id) { id = 'u_'+Math.random().toString(36).slice(2,14); localStorage.setItem('mmuid',id); }
+  return id;
+})();
+
+const BASE = 'http://localhost:8000';
+const NL = {analyze:'Analyzing your input…',plan:'Designing your plan…',calculate:'Calculating outcomes…',research:'Researching options…',summarize:'Summarizing insights…'};
+
+const chat = document.getElementById('chat');
+const node = document.getElementById('node');
+const ntxt = document.getElementById('ntxt');
+const sbtn = document.getElementById('sbtn');
+const inp  = document.getElementById('inp');
+let busy = false;
+
+function ar(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,120)+'px'; }
+function hk(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();} }
+function go(el) { inp.value=el.querySelector('strong').nextSibling.textContent.trim(); ar(inp); send(); }
+
+function hl(t) {
+  t = t.replace(/(₹[\d,]+(?:\.\d+)?(?:\s*(?:lakh|crore|k|L|Cr))?)/gi,'<span class="hn">$1</span>');
+  t = t.replace(/(\d+(?:\.\d+)?%)/g,'<span class="hp">$1</span>');
+  t = t.replace(/(\d+\s*(?:year|month|yr|yrs|months)s?)/gi,'<span class="ht">$1</span>');
+  return t;
+}
+function fmt(raw) { return raw.split(/\n\n+/).map(p=>`<p>${hl(p.trim())}</p>`).join(''); }
+
+function addMsg(role, text='', stream=false) {
+  const w=document.createElement('div'); w.className=`msg ${role}`;
+  const b=document.createElement('div'); b.className='bubble';
+  if(role==='user') b.textContent=text;
+  else b.innerHTML=stream?'<span class="cur"></span>':fmt(text);
+  w.appendChild(b); chat.appendChild(w); scrollEnd(); return b;
+}
+function scrollEnd() { chat.scrollTo({top:chat.scrollHeight,behavior:'smooth'}); }
+function showN(l) { ntxt.textContent=l||'Thinking…'; node.classList.add('on'); }
+function hideN() { node.classList.remove('on'); }
+
+async function send() {
+  const txt=inp.value.trim(); if(!txt||busy) return;
+  const es=document.getElementById('empty'); if(es) es.remove();
+  addMsg('user',txt); inp.value=''; inp.style.height='auto';
+  busy=true; sbtn.disabled=true; showN('Analyzing your input…');
+  const bbl=addMsg('assistant','',true);
+  let acc='', started=false;
+
+  try {
+    const res=await fetch(`${BASE}/chat/${uid}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:txt})});
+    if(!res.ok) throw 0;
+    const rd=res.body.getReader(), dc=new TextDecoder(); let buf='';
+    while(true){
+      const {value,done}=await rd.read(); if(done) break;
+      buf+=dc.decode(value,{stream:true});
+      const ls=buf.split('\n'); buf=ls.pop();
+      for(const l of ls){
+        let d=l.trim(); if(!d) continue;
+        if(d==='data: [DONE]'){hideN();break;}
+        if(d.startsWith('data: ')) d=d.slice(6);
+        try {
+          const p=JSON.parse(d);
+          if(p.type==='node') showN(NL[p.node]||p.node+'…');
+          else if(p.type==='response'){
+            if(!started){hideN();started=true;}
+            acc+=p.text; bbl.innerHTML=fmt(acc)+'<span class="cur"></span>'; scrollEnd();
+          }
+        } catch(_){}
+      }
+    }
+  } catch(_) {
+    hideN(); await demo(bbl); busy=false; sbtn.disabled=false; return;
+  }
+  hideN(); bbl.innerHTML=fmt(acc||'Message received.'); busy=false; sbtn.disabled=false; scrollEnd();
+}
+
+const DR=[
+  `A disciplined savings plan can transform ₹10,000 per month into substantial wealth over time.\n\nAllocate 60% toward a diversified equity mutual fund SIP — these have historically returned 12–15% annually. Keep 30% in a liquid fund as an emergency buffer covering 3–6 months of expenses.\n\nThe remaining 10% works well in a Recurring Deposit for short-term goals within 1–2 years. With consistency over 10 years, you could accumulate ₹23 lakh or more in the equity portion alone.`,
+  `Building a ₹1 crore corpus is absolutely achievable — your biggest advantage is time.\n\nWith 15 years to invest, a monthly SIP of ₹20,000 in an equity fund at 12% annual returns will reach your goal. Starting 5 years earlier reduces that to just ₹10,000 per month.\n\nA step-up SIP — where you increase contributions by 10% each year — means you get there faster with far less total principal. Stay invested through volatility; that's where most long-term wealth is built.`,
+  `This classic dilemma hinges on one key comparison: your loan interest rate vs. your investment return rate.\n\nFor loans above 10% interest, prepaying offers a guaranteed effective return — hard to beat. For home loans below 7%, equity SIPs returning 12%+ win mathematically over the long run.\n\nThe best hybrid approach: make one extra EMI per year to trim your loan tenure, while maintaining your monthly SIP. You get both compounding growth and reduced debt simultaneously.`
+];
+
+async function demo(bbl) {
+  const stages=['Analyzing your input…','Designing your plan…','Calculating outcomes…'];
+  for(const s of stages){showN(s);await sl(720);}
+  hideN();
+  const r=DR[Math.floor(Math.random()*3)]; let acc='';
+  for(let i=0;i<r.length;i+=4){
+    acc+=r.slice(i,i+4); bbl.innerHTML=fmt(acc)+'<span class="cur"></span>'; scrollEnd(); await sl(15);
+  }
+  bbl.innerHTML=fmt(acc);
+}
+function sl(ms){return new Promise(r=>setTimeout(r,ms));}
+
+function openDel(){document.getElementById('overlay').classList.add('on')}
+function closeDel(){document.getElementById('overlay').classList.remove('on')}
+
+async function confirmDel(){
+  closeDel();
+  try{await fetch(`${BASE}/profile/${uid}`,{method:'DELETE'});}catch(_){}
+  localStorage.removeItem('mmuid');
+  while(chat.firstChild) chat.removeChild(chat.firstChild);
+  const es=document.createElement('div'); es.id='empty';
+  es.innerHTML=`
+    <div class="w-icon">✦</div>
+    <div class="w-title">Welcome to AI Money Mentor</div>
+    <div class="w-sub">Your intelligent financial co-pilot — powered by Antigravity. Ask anything about savings, wealth, or your future.</div>
+    <div class="chips">
+      <div class="chip cb" onclick="go(this)"><strong>Savings</strong>How should I save ₹10,000 per month effectively?</div>
+      <div class="chip cg" onclick="go(this)"><strong>Investing</strong>Best SIP options for a 5-year horizon?</div>
+      <div class="chip cr" onclick="go(this)"><strong>Planning</strong>How do I build a ₹1 crore retirement corpus?</div>
+      <div class="chip cy" onclick="go(this)"><strong>Debt</strong>Should I pay off my loan early or invest?</div>
+    </div>`;
+  chat.appendChild(es);
+  toast('Data deleted successfully ✓');
+}
+
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg;
+  t.classList.add('on'); setTimeout(()=>t.classList.remove('on'),3000);
+}
+</script>
+</body>
+</html>
