@@ -1,3 +1,6 @@
+# Developed & Owned by Mohit Kumar Suman | © 2026 All Rights Reserved
+
+
 # Finance AI Agent Backend
 
 This project is a multi-agent personal finance backend built with FastAPI, LangGraph, MCP, and an OpenAI-compatible LLM interface.
